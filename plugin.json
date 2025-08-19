@@ -1,0 +1,49 @@
+{
+  "name": "wallet",
+  "version": "1.0.0",
+  "description": "سیستم کامل کیف پول با پشتیبانی از درگاه‌های پرداخت",
+  "author": "Developer",
+  "website": "https://example.com",
+  "license": "MIT",
+  "dependencies": [],
+  "api_endpoints": [
+    "get-balance",
+    "charge-wallet",
+    "get-transactions",
+    "verify-payment",
+    "create-payment",
+    "test-zarinpal",
+    "create-crypto-payment",
+    "nowpayments-callback",
+    "get-charge-limits",     // جدید
+    "get-gateways",          // جدید  
+    "get-settings"           // جدید
+  ],
+  "views": [
+    "wallet-widget",
+    "charge-form",
+    "transactions-list"
+  ],
+  "admin_pages": [
+    "dashboard",
+    "settings",
+    "transactions",
+    "gateways"
+  ],
+  "database_tables": [
+    "wallets",
+    "transactions",
+    "payment_gateways",
+    "wallet_settings"
+  ],
+  "hooks": [
+    "wallet_charged",
+    "payment_verified",
+    "transaction_created"
+  ],
+  "permissions": [
+    "manage_wallets",
+    "view_all_transactions",
+    "manage_payment_gateways"
+  ]
+}

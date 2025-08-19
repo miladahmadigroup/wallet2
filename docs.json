@@ -1,0 +1,421 @@
+{
+  "plugin_info": {
+    "name": "wallet",
+    "title": "سیستم کیف پول",
+    "description": "افزونه کامل مدیریت کیف پول با پشتیبانی از درگاه‌های پرداخت مختلف",
+    "version": "1.0.0",
+    "author": "توسعه‌دهنده",
+    "compatibility": "PHP 7.4+, MySQL 5.7+"
+  },
+  
+  "installation": {
+    "requirements": [
+      "PHP 7.4 یا بالاتر",
+      "MySQL 5.7 یا بالاتر", 
+      "پسوند cURL فعال",
+      "پسوند JSON فعال"
+    ],
+    "steps": [
+      "فایل‌های افزونه را در پوشه plugins/wallet/ کپی کنید",
+      "به بخش مدیریت افزونه‌ها بروید",
+      "روی دکمه 'نصب' کلیک کنید",
+      "افزونه را فعال‌سازی کنید",
+      "تنظیمات درگاه پرداخت را پیکربندی کنید"
+    ]
+  },
+
+  "api_documentation": {
+    "endpoints": [
+      {
+        "name": "get-balance",
+        "method": "GET/POST",
+        "description": "دریافت موجودی کاربر",
+        "parameters": {
+          "user_id": "شناسه کاربر (اختیاری - از token احراز هویت استفاده می‌شود)"
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "balance": "number - موجودی فعلی",
+            "formatted_balance": "string - موجودی فرمت شده",
+            "currency_symbol": "string - نماد ارز"
+          }
+        },
+        "example": {
+          "request": "GET /api/plugins/wallet/get-balance",
+          "response": {
+            "success": true,
+            "data": {
+              "balance": 150000,
+              "formatted_balance": "150,000 تومان",
+              "currency_symbol": "تومان"
+            }
+          }
+        }
+      },
+      {
+        "name": "get-transactions",
+        "method": "GET/POST",
+        "description": "دریافت تاریخچه تراکنش‌های کاربر",
+        "parameters": {
+          "user_id": "شناسه کاربر (اختیاری)",
+          "limit": "تعداد تراکنش‌ها (پیش‌فرض: 20)",
+          "offset": "شروع از (پیش‌فرض: 0)"
+        },
+        "response": {
+          "success": "boolean",
+          "data": "array - لیست تراکنش‌ها با فیلدهای formatted"
+        },
+        "example": {
+          "request": "GET /api/plugins/wallet/get-transactions?limit=5",
+          "response": {
+            "success": true,
+            "data": [
+              {
+                "id": 1,
+                "type": "charge",
+                "amount": 50000,
+                "formatted_amount": "50,000 تومان",
+                "status": "completed",
+                "status_label": "تکمیل شده",
+                "created_at": "2024-01-15 10:30:00",
+                "formatted_date": "1402/10/25 10:30"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "create-payment",
+        "method": "POST",
+        "description": "ایجاد پرداخت جدید برای شارژ کیف پول",
+        "parameters": {
+          "amount": "number - مبلغ شارژ (الزامی)",
+          "gateway": "string - نام درگاه پرداخت (پیش‌فرض: zarinpal)",
+          "callback": "string - آدرس بازگشت پس از پرداخت"
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "transaction_id": "number - شناسه تراکنش",
+            "payment_url": "string - لینک درگاه پرداخت",
+            "authority": "string - کد authority درگاه"
+          }
+        },
+        "example": {
+          "request": {
+            "amount": 100000,
+            "gateway": "zarinpal",
+            "callback": "https://myapp.com/wallet/verify"
+          },
+          "response": {
+            "success": true,
+            "data": {
+              "transaction_id": 123,
+              "payment_url": "https://sandbox.zarinpal.com/pg/StartPay/A00000000000000000000000000123456789",
+              "authority": "A00000000000000000000000000123456789"
+            }
+          }
+        }
+      },
+      {
+        "name": "verify-payment",
+        "method": "POST",
+        "description": "تایید پرداخت پس از بازگشت از درگاه",
+        "parameters": {
+          "Authority": "string - کد authority از درگاه",
+          "Status": "string - وضعیت پرداخت از درگاه"
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string - پیام نتیجه",
+          "data": {
+            "ref_id": "string - شماره پیگیری",
+            "amount": "number - مبلغ تایید شده"
+          }
+        }
+      },
+      {
+        "name": "charge-wallet",
+        "method": "POST",
+        "description": "شارژ مستقیم کیف پول (برای تست یا شارژ ادمین)",
+        "parameters": {
+          "amount": "number - مبلغ شارژ",
+          "description": "string - توضیحات تراکنش"
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string",
+          "data": {
+            "new_balance": "number - موجودی جدید",
+            "amount": "number - مبلغ شارژ شده"
+          }
+        }
+      }
+    ]
+  },
+
+  "views_documentation": {
+    "views": [
+      {
+        "name": "wallet-widget",
+        "description": "ویجت نمایش کیف پول با موجودی و دکمه‌های عملیات",
+        "parameters": {
+          "user_id": "شناسه کاربر (الزامی)",
+          "theme": "تم رنگی (light/dark)",
+          "show_actions": "نمایش دکمه‌های عملیات (true/false)",
+          "compact": "نمایش فشرده (true/false)"
+        },
+        "usage_example": {
+          "javascript": "getViewFromCentral('wallet', 'wallet-widget', { user_id: 123, theme: 'dark', compact: true })",
+          "result": "HTML ویجت کیف پول با JavaScript و CSS داخلی"
+        }
+      },
+      {
+        "name": "charge-form",
+        "description": "فرم شارژ کیف پول با انتخاب مبلغ و درگاه",
+        "parameters": {
+          "user_id": "شناسه کاربر (الزامی)",
+          "theme": "تم رنگی (light/dark)",
+          "callback": "آدرس بازگشت پس از پرداخت"
+        },
+        "usage_example": {
+          "javascript": "getViewFromCentral('wallet', 'charge-form', { user_id: 123, callback: '/dashboard' })",
+          "result": "فرم کامل شارژ با validation و ارسال به درگاه"
+        }
+      },
+      {
+        "name": "transactions-list",
+        "description": "لیست تراکنش‌های کاربر با صفحه‌بندی",
+        "parameters": {
+          "user_id": "شناسه کاربر (الزامی)",
+          "limit": "تعداد نمایش در هر صفحه",
+          "theme": "تم رنگی"
+        },
+        "usage_example": {
+          "javascript": "getViewFromCentral('wallet', 'transactions-list', { user_id: 123, limit: 10 })",
+          "result": "جدول تراکنش‌ها با جزئیات کامل"
+        }
+      }
+    ]
+  },
+
+  "admin_documentation": {
+    "pages": [
+      {
+        "path": "/admin/plugins/wallet/",
+        "title": "داشبورد کیف پول",
+        "description": "نمایش آمار کلی، تراکنش‌های اخیر و گزارشات ماهانه",
+        "features": [
+          "آمار کل کیف پول‌ها و موجودی",
+          "تراکنش‌های امروز",
+          "آخرین تراکنش‌ها",
+          "آمار ماهانه شارژ‌ها"
+        ]
+      },
+      {
+        "path": "/admin/plugins/wallet/transactions.php",
+        "title": "مدیریت تراکنش‌ها",
+        "description": "نمایش، جستجو و مدیریت همه تراکنش‌ها",
+        "features": [
+          "لیست کامل تراکنش‌ها",
+          "فیلتر بر اساس کاربر، نوع، وضعیت",
+          "جستجو در تراکنش‌ها",
+          "خروجی Excel",
+          "جزئیات کامل هر تراکنش"
+        ]
+      },
+      {
+        "path": "/admin/plugins/wallet/gateways.php", 
+        "title": "مدیریت درگاه‌های پرداخت",
+        "description": "پیکربندی و مدیریت درگاه‌های پرداخت",
+        "features": [
+          "فعال/غیرفعال کردن درگاه‌ها",
+          "تنظیمات زرین‌پال",
+          "تست اتصال درگاه",
+          "آمار استفاده از هر درگاه"
+        ]
+      },
+      {
+        "path": "/admin/plugins/wallet/settings.php",
+        "title": "تنظیمات کلی",
+        "description": "تنظیمات عمومی سیستم کیف پول",
+        "features": [
+          "حداقل و حداکثر مبلغ شارژ",
+          "نماد ارز",
+          "کد ارز پیش‌فرض",
+          "آمار سریع مبالغ شارژ"
+        ]
+      }
+    ]
+  },
+
+  "database_schema": {
+    "tables": [
+      {
+        "name": "wallets",
+        "description": "ذخیره موجودی کیف پول هر کاربر",
+        "columns": {
+          "id": "شناسه یکتا",
+          "user_id": "شناسه کاربر (یکتا)",
+          "balance": "موجودی فعلی (decimal 10,2)",
+          "created_at": "تاریخ ایجاد",
+          "updated_at": "تاریخ آخرین بروزرسانی"
+        }
+      },
+      {
+        "name": "transactions",
+        "description": "تاریخچه همه تراکنش‌ها",
+        "columns": {
+          "id": "شناسه یکتا",
+          "user_id": "شناسه کاربر",
+          "type": "نوع تراکنش (charge/payment/transfer)",
+          "amount": "مبلغ",
+          "balance_before": "موجودی قبل از تراکنش",
+          "balance_after": "موجودی بعد از تراکنش",
+          "description": "توضیحات",
+          "gateway": "نام درگاه پرداخت",
+          "gateway_transaction_id": "شناسه تراکنش در درگاه",
+          "status": "وضعیت (pending/completed/failed/cancelled)",
+          "created_at": "تاریخ ایجاد"
+        }
+      },
+      {
+        "name": "payment_gateways",
+        "description": "تنظیمات درگاه‌های پرداخت",
+        "columns": {
+          "id": "شناسه یکتا",
+          "name": "نام درگاه (یکتا)",
+          "title": "عنوان نمایشی",
+          "is_active": "وضعیت فعال/غیرفعال",
+          "config": "تنظیمات JSON",
+          "created_at": "تاریخ ایجاد",
+          "updated_at": "تاریخ بروزرسانی"
+        }
+      },
+      {
+        "name": "wallet_settings",
+        "description": "تنظیمات عمومی کیف پول",
+        "columns": {
+          "setting_key": "کلید تنظیم (یکتا)",
+          "setting_value": "مقدار تنظیم",
+          "created_at": "تاریخ ایجاد",
+          "updated_at": "تاریخ بروزرسانی"
+        }
+      }
+    ]
+  },
+
+  "hooks_events": {
+    "hooks": [
+      {
+        "name": "wallet_charged",
+        "description": "فراخوانی پس از شارژ موفق کیف پول",
+        "parameters": ["user_id", "amount", "new_balance"],
+        "usage_example": "add_action('wallet_charged', function($userId, $amount, $newBalance) { /* کد شما */ });"
+      },
+      {
+        "name": "payment_verified",
+        "description": "فراخوانی پس از تایید موفق پرداخت",
+        "parameters": ["user_id", "amount", "ref_id"],
+        "usage_example": "add_action('payment_verified', function($userId, $amount, $refId) { /* ارسال ایمیل تایید */ });"
+      },
+      {
+        "name": "transaction_created",
+        "description": "فراخوانی پس از ایجاد تراکنش جدید",
+        "parameters": ["transaction_id", "user_id", "type", "amount"],
+        "usage_example": "add_action('transaction_created', function($transactionId, $userId, $type, $amount) { /* لاگ‌گیری */ });"
+      }
+    ]
+  },
+
+  "helper_functions": {
+    "functions": [
+      {
+        "name": "getUserWalletBalance($userId)",
+        "description": "دریافت موجودی کاربر",
+        "return": "number - موجودی کاربر",
+        "example": "$balance = getUserWalletBalance(123);"
+      },
+      {
+        "name": "addToUserWallet($userId, $amount, $description)",
+        "description": "اضافه کردن مبلغ به کیف پول کاربر",
+        "return": "boolean - موفقیت عملیات",
+        "example": "$result = addToUserWallet(123, 50000, 'هدیه ثبت‌نام');"
+      },
+      {
+        "name": "deductFromUserWallet($userId, $amount, $description)",
+        "description": "کسر مبلغ از کیف پول کاربر",
+        "return": "boolean - موفقیت عملیات",
+        "example": "$result = deductFromUserWallet(123, 25000, 'خرید محصول');"
+      }
+    ]
+  },
+
+  "configuration": {
+    "zarinpal_setup": {
+      "steps": [
+        "وارد پنل مدیریت شوید",
+        "به بخش 'کیف پول > درگاه‌ها' بروید",
+        "روی 'ویرایش' زرین‌پال کلیک کنید",
+        "Merchant ID خود را وارد کنید",
+        "برای تست، گزینه Sandbox را فعال کنید",
+        "تنظیمات را ذخیره کنید",
+        "درگاه را فعال کنید"
+      ],
+      "test_merchant_id": "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+    },
+    "common_settings": {
+      "min_charge_amount": "10000 - حداقل مبلغ شارژ (تومان)",
+      "max_charge_amount": "10000000 - حداکثر مبلغ شارژ (تومان)",
+      "currency_symbol": "تومان - نماد ارز",
+      "default_currency": "IRR - کد ارز"
+    }
+  },
+
+  "troubleshooting": {
+    "common_issues": [
+      {
+        "issue": "خطای 'درگاه زرین‌پال پیکربندی نشده است'",
+        "solution": "Merchant ID را در تنظیمات درگاه وارد کنید و درگاه را فعال کنید"
+      },
+      {
+        "issue": "پرداخت‌ها در وضعیت pending باقی می‌مانند",
+        "solution": "آدرس callback را بررسی کنید و مطمئن شوید verify-payment قابل دسترسی است"
+      },
+      {
+        "issue": "ویجت کیف پول نمایش داده نمی‌شود",
+        "solution": "مطمئن شوید CENTRAL_CONFIG تنظیم شده و user_id صحیح ارسال می‌شود"
+      },
+      {
+        "issue": "خطای cURL در ارتباط با زرین‌پال",
+        "solution": "پسوند cURL را فعال کنید و فایروال سرور را بررسی کنید"
+      }
+    ]
+  },
+
+  "examples": {
+    "client_integration": {
+      "html": "<!-- تنظیم اولیه -->\n<script>\nwindow.CENTRAL_CONFIG = {\n  apiKey: 'YOUR_API_KEY',\n  baseUrl: 'https://your-central-app.com'\n};\n</script>\n\n<!-- نمایش ویجت کیف پول -->\n<div id='wallet-container'></div>\n\n<script>\ngetViewFromCentral('wallet', 'wallet-widget', {\n  user_id: 123,\n  theme: 'light'\n}).then(html => {\n  document.getElementById('wallet-container').innerHTML = html;\n});\n</script>",
+      "description": "نحوه استفاده از ویجت کیف پول در اپ کلاینت"
+    },
+    "api_usage": {
+      "javascript": "// دریافت موجودی\ncallCentralAPI('wallet', 'get-balance').then(response => {\n  console.log('موجودی:', response.data.balance);\n});\n\n// ایجاد پرداخت\ncallCentralAPI('wallet', 'create-payment', {\n  amount: 100000,\n  gateway: 'zarinpal'\n}).then(response => {\n  if (response.success) {\n    window.location.href = response.data.payment_url;\n  }\n});",
+      "description": "نمونه استفاده از API های کیف پول"
+    }
+  },
+
+  "changelog": {
+    "1.0.0": {
+      "date": "2024-01-15",
+      "changes": [
+        "انتشار اولیه افزونه",
+        "پشتیبانی از درگاه زرین‌پال",
+        "ویجت کیف پول برای کلاینت",
+        "پنل مدیریت کامل",
+        "سیستم تراکنش‌ها",
+        "API های RESTful"
+      ]
+    }
+  }
+}
